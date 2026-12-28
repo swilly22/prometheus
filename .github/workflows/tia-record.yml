@@ -7,20 +7,6 @@ permissions:
   contents: read
   actions: write
 jobs:
-  action-check:
-    runs-on: ubuntu-latest
-    container:
-      image: quay.io/prometheus/golang-builder:1.27-base
-    steps:
-      - uses: actions/checkout@v4
-      - id: auryn
-        uses: FalkorDB/auryn-test-impact@v1
-        with:
-          auryn-version: "1.14.0"
-          runners: "go:documentation/examples/remote_storage"
-          default-branch: tia-rec
-          comment: "false"
-      - run: echo "outcome=${{ steps.auryn.outcome }} run-all=${{ steps.auryn.outputs.run-all }} selected=${{ steps.auryn.outputs.selected }}"
   record:
     runs-on: ubuntu-latest
     container:
@@ -28,9 +14,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        variant: [base, proto]
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     env:
       AURYN_HOME: /tmp/auryn-home
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - name: Install Auryn
@@ -39,14 +29,20 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           uv venv -p 3.12 /tmp/av
           uv pip install -p /tmp/av/bin/python "falkordb-auryn==1.14.0"
-          /tmp/av/bin/auryn --help >/dev/null && echo ok
+          if [ "${{ matrix.variant }}" = proto ]; then
+            cp .tia/test_collect.py "$(/tmp/av/bin/python -c 'import auryn.core.test_collect as t; print(t.__file__)')"
+          fi
       - name: Record shard
         run: |
+          set -o pipefail
           nproc; go version
           git config --global --add safe.directory "$PWD"
-          /usr/bin/time -v /tmp/av/bin/auryn coverage collect --path . --runner go --tests .tia/${{ matrix.shard }}.txt --save /tmp/out --jobs 4 2>&1 | tail -60
+          start=$(date +%s)
+          /tmp/av/bin/auryn coverage collect --path . --runner go --tests .tia/${{ matrix.shard }}.txt --save /tmp/out --jobs 4 2>&1 | tail -80
+          echo "elapsed $(( $(date +%s) - start ))s"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: shard-${{ matrix.shard }}
+          name: shard-${{ matrix.variant }}-${{ matrix.shard }}
           path: /tmp/out
           retention-days: 14
