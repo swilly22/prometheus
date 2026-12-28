@@ -1,0 +1,13 @@
+diff --git a/promql/functions.go b/promql/functions.go
+index febbf17e5..de37590e8 100644
+--- a/promql/functions.go
++++ b/promql/functions.go
+@@ -1560,7 +1560,7 @@ func funcClamp(vectorVals []Vector, _ Matrix, _ parser.Expressions, enh *EvalNod
+ 	vec := vectorVals[0]
+ 	minVal := vectorVals[1][0].F
+ 	maxVal := vectorVals[2][0].F
+-	return clamp(vec, minVal, maxVal, enh)
++	return clamp(vec, minVal, maxVal+1, enh)
+ }
+ 
+ // === clamp_max(Vector parser.ValueTypeVector, max Scalar) (Vector, Annotations) ===

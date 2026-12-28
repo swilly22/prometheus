@@ -1,0 +1,13 @@
+diff --git a/cmd/prometheus/main.go b/cmd/prometheus/main.go
+index d4fa408b5..751ccc9f4 100644
+--- a/cmd/prometheus/main.go
++++ b/cmd/prometheus/main.go
+@@ -1244,7 +1244,7 @@ func main() {
+ 					)
+ 				}
+ 
+-				if cfg.GlobalConfig.QueryLogFile == "" {
++				if cfg.GlobalConfig.QueryLogFile == "x" {
+ 					queryEngine.SetQueryLogger(nil)
+ 					return nil
+ 				}

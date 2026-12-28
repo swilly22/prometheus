@@ -1,0 +1,13 @@
+diff --git a/config/config.go b/config/config.go
+index eab5eee43..c9fbd2ab1 100644
+--- a/config/config.go
++++ b/config/config.go
+@@ -173,7 +173,7 @@ var (
+ 	// DefaultGlobalConfig is the default global configuration.
+ 	DefaultGlobalConfig = GlobalConfig{
+ 		ScrapeInterval:     model.Duration(1 * time.Minute),
+-		ScrapeTimeout:      model.Duration(10 * time.Second),
++		ScrapeTimeout:      model.Duration(11 * time.Second),
+ 		EvaluationInterval: model.Duration(1 * time.Minute),
+ 		RuleQueryOffset:    model.Duration(0 * time.Minute),
+ 		// This is nil to be able to distinguish between the case when

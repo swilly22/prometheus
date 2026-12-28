@@ -1,0 +1,49 @@
+name: tia-bugs
+on:
+  push:
+    branches: [tia-bugs]
+permissions:
+  contents: read
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    container:
+      image: quay.io/prometheus/golang-builder:1.27-base
+    strategy:
+      fail-fast: false
+      matrix:
+        bug: [none, b1-promql, b2-labels, b3-tsdb, b4-config, b5-cmd-querylog]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Plant
+        run: |
+          git config --global --add safe.directory "$PWD"
+          if [ "${{ matrix.bug }}" != none ]; then git apply .tiabugs/${{ matrix.bug }}.diff; git diff --stat; fi
+      - name: Full suite
+        run: |
+          go test -json ./... > /tmp/out.json 2>/tmp/err.txt || true
+          tail -5 /tmp/err.txt
+          python3 - <<'PY' > /tmp/failed.txt
+          import json
+          mod = "github.com/prometheus/prometheus"
+          bad = set(); pkgfail = set()
+          for line in open("/tmp/out.json"):
+              try: e = json.loads(line)
+              except ValueError: continue
+              if e.get("Action") != "fail": continue
+              pkg = e.get("Package", "")
+              rel = pkg[len(mod):].lstrip("/") or "."
+              t = e.get("Test")
+              if t: bad.add(f"{rel}::{t.split('/')[0]}")
+              else: pkgfail.add(rel)
+          for b in sorted(bad): print(b)
+          for p in sorted(pkgfail): print(f"PKG {p}")
+          PY
+          wc -l /tmp/failed.txt; cat /tmp/failed.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bug-${{ matrix.bug }}
+          path: /tmp/failed.txt
